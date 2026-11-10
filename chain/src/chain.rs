@@ -1737,11 +1737,14 @@ fn setup_head(
 				let mut pibd_in_progress = false;
 				let header = {
 					let head = batch.get_block_header(&head.last_block_h)?;
+					// Compare heights before loading the PIBD header. With no PIBD head saved,
+					// pibd_head() falls back to global::get_genesis_block(), which on usernet and
+					// AutomatedTesting is not the mined genesis this chain was built on, so the
+					// lookup fails and the node cannot restart.
 					let pibd_tip = store.pibd_head()?;
-					let pibd_head = batch.get_block_header(&pibd_tip.last_block_h)?;
-					if pibd_head.height > head.height && !resetting_pibd {
+					if pibd_tip.height > head.height && !resetting_pibd {
 						pibd_in_progress = true;
-						pibd_head
+						batch.get_block_header(&pibd_tip.last_block_h)?
 					} else {
 						head
 					}
